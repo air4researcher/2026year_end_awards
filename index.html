@@ -107,6 +107,11 @@ body.editing .imgslot.has-img .clear{display:block}
 .photo-label span{display:inline-flex;align-items:center;gap:18px;font-size:40px;letter-spacing:.3em;color:var(--gold);
   padding:16px 40px;border:1px solid var(--line);border-radius:999px}
 
+/* 단체사진: 사람들이 화면 앞에 서도 보이도록 문구를 상단에 */
+.slide.photo-slide{justify-content:flex-start;padding-top:110px}
+.photo-slide .photo-label{position:static;margin-bottom:34px}
+.photo-slide .h-hero{font-size:110px}
+.photo-slide .h-hero .yr{font-size:56px;margin-bottom:10px}
 /* ---------- section / chips ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;max-width:1500px;margin-top:20px}
 .chip{font-size:34px;padding:18px 36px;border:1px solid var(--line);border-radius:999px;background:rgba(217,179,108,.07)}
@@ -339,7 +344,7 @@ body.mousing #votebadge{opacity:.85}
   </section>
 
   <!-- 4. 단체사진 -->
-  <section class="slide" data-title="단체사진 촬영">
+  <section class="slide photo-slide" data-title="단체사진 촬영">
     <div class="photo-label rise"><span>단체사진 촬영</span></div>
     <h2 class="h-hero rise d1"><span class="yr">2026</span>AI로봇연구소 송년회</h2>
   </section>
