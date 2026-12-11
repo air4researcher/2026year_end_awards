@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI로봇연구소 송년회</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Noto+Serif+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050a1a;
+  --navy:#0b1633;
+  --gold:#d9b36c;
+  --gold-hi:#f4dfac;
+  --ink:#f6f1e7;
+  --muted:#a3aecb;
+  --line:rgba(217,179,108,.38);
+  --card:rgba(255,255,255,.045);
+  --card-line:rgba(255,255,255,.10);
+  --sans:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --serif:"Noto Serif KR","Batang","AppleMyungjo",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+body{-webkit-font-smoothing:antialiased}
+
+/* ---------- stage (1920x1080, scaled to fit) ---------- */
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;overflow:hidden;
+  background:
+    radial-gradient(1100px 760px at 85% -12%, rgba(52,82,170,.55), transparent 62%),
+    radial-gradient(900px 700px at -8% 112%, rgba(86,52,130,.40), transparent 60%),
+    linear-gradient(160deg,#0d1a3c 0%,#081129 55%,#060c20 100%);
+}
+#snow{position:absolute;inset:0;pointer-events:none;z-index:1}
+.frame{position:absolute;inset:36px;border:1px solid var(--line);pointer-events:none;z-index:2}
+.frame::before,.frame::after{content:"";position:absolute;width:22px;height:22px;border:2px solid var(--gold)}
+.frame::before{left:-6px;top:-6px;border-right:0;border-bottom:0}
+.frame::after{right:-6px;bottom:-6px;border-left:0;border-top:0}
+
+.slide{position:absolute;inset:0;z-index:3;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:120px 150px}
+.slide.active{opacity:1;visibility:visible;transition:opacity .6s ease}
+.slide.active .rise{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
+.slide.active .rise.d1{animation-delay:.12s}.slide.active .rise.d2{animation-delay:.24s}
+.slide.active .rise.d3{animation-delay:.36s}.slide.active .rise.d4{animation-delay:.48s}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+
+/* running header / footer */
+.runhead{position:absolute;top:72px;left:96px;right:96px;display:flex;justify-content:space-between;align-items:center;
+  font-size:24px;letter-spacing:.18em;color:var(--muted)}
+.runhead b{color:var(--gold);font-weight:500}
+.pageno{position:absolute;right:96px;bottom:70px;font-size:22px;letter-spacing:.12em;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* type */
+.eyebrow{font-size:30px;letter-spacing:.32em;color:var(--gold);font-weight:500;margin-bottom:34px;text-transform:uppercase}
+.h-hero{font-family:var(--serif);font-weight:900;font-size:132px;line-height:1.15;text-align:center;letter-spacing:-.01em}
+.h-hero .yr{display:block;font-size:64px;font-weight:700;color:var(--gold);letter-spacing:.06em;margin-bottom:18px}
+.h-title{font-family:var(--serif);font-weight:900;font-size:96px;line-height:1.2;text-align:center}
+.h-page{font-family:var(--serif);font-weight:900;font-size:72px;line-height:1.2;text-align:center;margin-bottom:46px}
+.gold{color:var(--gold)}
+.rule{width:180px;height:2px;margin:46px auto;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.sub{font-size:46px;color:var(--ink);font-weight:300;letter-spacing:.08em;text-align:center}
+.sub.muted{color:var(--muted)}
+
+/* ---------- welcome ---------- */
+.welcome-lead{font-family:var(--serif);font-weight:700;font-size:74px;line-height:1.4;text-align:center}
+.welcome-lead em{font-style:normal;color:var(--gold)}
+.steps{display:flex;align-items:stretch;gap:40px;margin-top:80px}
+.stepcard{width:460px;padding:44px 40px 46px;border:1px solid var(--card-line);background:var(--card);border-radius:22px;text-align:center}
+.stepcard .no{width:64px;height:64px;border-radius:50%;border:2px solid var(--gold);color:var(--gold);
+  display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;margin:0 auto 26px}
+.stepcard .nm{font-size:48px;font-weight:700;margin-bottom:18px}
+.stepcard .tm{font-size:40px;color:var(--gold-hi);font-variant-numeric:tabular-nums;font-weight:500}
+.stepcard .pl{font-size:32px;color:var(--muted);margin-top:10px}
+.arrow{align-self:center;color:var(--gold);font-size:48px;opacity:.7}
+
+/* ---------- image slot ---------- */
+.imgslot{position:relative;width:1560px;height:720px;border-radius:22px;overflow:hidden;background:rgba(255,255,255,.03);
+  border:1px solid var(--card-line);display:flex;align-items:center;justify-content:center}
+.imgslot img{max-width:100%;max-height:100%;object-fit:contain;display:none;background:#fff}
+.imgslot.has-img img{display:block}
+.imgslot.has-img{background:#fff}
+.imgslot .ph{text-align:center;color:var(--muted);font-size:34px;line-height:1.6;border:3px dashed rgba(217,179,108,.4);
+  border-radius:18px;padding:60px 90px;cursor:pointer}
+.imgslot .ph strong{display:block;color:var(--gold-hi);font-size:46px;margin-bottom:12px}
+.imgslot .ph small{display:block;font-size:24px;margin-top:18px;opacity:.8}
+.imgslot.has-img .ph{display:none}
+.imgslot.drag{outline:4px solid var(--gold);outline-offset:-4px}
+.imgslot .clear{position:absolute;right:18px;top:18px;display:none;font:500 22px var(--sans);padding:10px 18px;border-radius:10px;
+  border:0;background:rgba(0,0,0,.7);color:#fff;cursor:pointer}
+body.editing .imgslot.has-img .clear{display:block}
+.imgslot.compact{height:640px}
+
+/* ---------- schedule table ---------- */
+.sched{width:1620px;border-top:2px solid var(--gold)}
+.srow{display:grid;grid-template-columns:330px 1fr 260px;align-items:center;gap:40px;padding:22px 30px;border-bottom:1px solid rgba(255,255,255,.12)}
+.srow.hd{padding:16px 30px;font-size:24px;letter-spacing:.3em;color:var(--gold);border-bottom:1px solid var(--line)}
+.srow .t{font-size:40px;font-weight:500;color:var(--gold-hi);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.srow .c b{display:block;font-size:42px;font-weight:700;line-height:1.3}
+.srow .c span{display:block;font-size:27px;color:var(--muted);line-height:1.45;margin-top:4px}
+.srow .p{font-size:34px;text-align:center}
+.srow.hl{background:linear-gradient(90deg,rgba(217,179,108,.14),rgba(217,179,108,.02))}
+
+/* ---------- photo ---------- */
+.photo-label{position:absolute;top:240px;left:0;right:0;text-align:center}
+.photo-label span{display:inline-flex;align-items:center;gap:18px;font-size:40px;letter-spacing:.3em;color:var(--gold);
+  padding:16px 40px;border:1px solid var(--line);border-radius:999px}
+
+/* ---------- section / chips ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;max-width:1500px;margin-top:20px}
+.chip{font-size:34px;padding:18px 36px;border:1px solid var(--line);border-radius:999px;background:rgba(217,179,108,.07)}
+.chip b{color:var(--gold-hi);font-weight:500;margin-left:12px}
+
+.timebig{font-size:84px;font-weight:300;letter-spacing:.06em;color:var(--gold-hi);font-variant-numeric:tabular-nums;margin-top:10px}
+.place-pill{display:inline-block;font-size:34px;letter-spacing:.3em;padding:14px 38px;border:1px solid var(--line);border-radius:999px;color:var(--gold);margin-bottom:46px}
+
+/* ---------- awards ---------- */
+.award-head{text-align:center;margin-bottom:56px}
+.award-head .eyebrow{margin-bottom:22px}
+.award-head h2{font-family:var(--serif);font-size:104px;font-weight:900;line-height:1.1;
+  background:linear-gradient(180deg,var(--gold-hi),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.award-head .cnt{display:inline-block;margin-top:24px;font-size:32px;color:var(--muted);letter-spacing:.14em}
+.grid{display:grid;gap:32px;justify-content:center}
+.grid.c1{grid-template-columns:760px}
+.grid.c2{grid-template-columns:repeat(2,560px)}
+.grid.c3{grid-template-columns:repeat(3,480px)}
+.grid.c4{grid-template-columns:repeat(4,380px)}
+.wcard{position:relative;height:210px;perspective:1600px;cursor:pointer}
+.grid.c1 .wcard{height:300px}
+.wcard .in{position:absolute;inset:0;transition:transform .8s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}
+.wcard .face{position:absolute;inset:0;border-radius:22px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 28px;text-align:center}
+.wcard .front{background:linear-gradient(160deg,rgba(217,179,108,.16),rgba(217,179,108,.04));border:1px solid var(--line)}
+.wcard .back{background:rgba(255,255,255,.035);border:1px dashed rgba(217,179,108,.35);transform:rotateY(180deg)}
+.wcard .back span{font-family:var(--serif);font-size:84px;color:rgba(217,179,108,.55);font-weight:700}
+/* 공개 전 카드는 뒤집혀 '?' 면이 보임 */
+.wcard.step:not(.shown) .in{transform:rotateY(180deg)}
+body.editing .wcard [contenteditable]:empty::before{content:attr(data-placeholder);color:rgba(246,241,231,.32)}
+.wcard .idx{position:absolute;left:24px;top:18px;font-size:22px;color:var(--gold);letter-spacing:.1em}
+.wcard .nm{font-size:58px;font-weight:700;line-height:1.2;outline:none;min-width:2em}
+.grid.c1 .wcard .nm{font-size:84px}
+.grid.c4 .wcard .nm{font-size:48px}
+.wcard .org{font-size:30px;color:var(--muted);margin-top:12px;outline:none;min-width:2em}
+.grid.c1 .wcard .org{font-size:38px}
+.wcard .ph-txt{color:rgba(246,241,231,.32)}
+.wcard .tag{font-size:24px;font-weight:700;letter-spacing:.12em;color:var(--gold-hi);border:1px solid var(--line);border-radius:999px;padding:4px 18px;margin-bottom:12px}
+.wcard .tag.top{background:var(--gold);color:#0b1633;border-color:var(--gold)}
+.wcard .note{font-size:22px;line-height:1.45;color:var(--ink);opacity:.82;margin-top:14px;padding-top:12px;border-top:1px solid rgba(217,179,108,.28);max-width:100%}
+.wcard:has(.note){height:280px}
+.wcard .note,.wcard .org{word-break:keep-all;overflow-wrap:normal}
+.wcard .note{white-space:pre-line;font-size:21px;line-height:1.5}
+.slide.compact .award-head{margin-top:40px;margin-bottom:30px}
+.slide.compact .award-head h2{font-size:84px}
+.slide.compact .award-head .cnt{margin-top:12px}
+/* 최우수상: 맨 위 가운데, 가장 크게 (DOM상 마지막 → 마지막에 공개) */
+.wcard.feature{order:-1;grid-column:1 / -1;justify-self:center;width:1000px;height:300px}
+.wcard.feature .front{background:linear-gradient(160deg,rgba(244,223,172,.34),rgba(217,179,108,.10));border:2px solid var(--gold);
+  box-shadow:0 0 60px rgba(217,179,108,.25)}
+.wcard.feature .back{border:2px dashed rgba(217,179,108,.55)}
+.wcard.feature .back span{font-size:120px}
+.wcard.feature .tag{font-size:30px;padding:6px 26px}
+.wcard.feature .nm{font-size:84px}
+.wcard.feature .org{font-size:36px}
+.grid:has(.feature) .wcard:not(.feature){height:220px}
+.grid:has(.feature) .wcard:not(.feature) .nm{font-size:48px}
+.wcard:has(.tag){height:250px}
+body.editing .wcard [contenteditable]{background:rgba(255,255,255,.08);border-radius:8px;padding:0 10px;cursor:text}
+
+/* ---------- lucky draw ---------- */
+.prize-table{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;width:1620px}
+.prize-col{border:1px solid var(--card-line);background:var(--card);border-radius:24px;padding:44px 40px}
+.prize-col .rk{font-family:var(--serif);font-size:56px;font-weight:900;color:var(--gold-hi);margin-bottom:26px}
+.prize-col li{list-style:none;display:flex;justify-content:space-between;gap:16px;font-size:32px;padding:16px 0;border-top:1px solid rgba(255,255,255,.08)}
+.prize-col li b{color:var(--gold);font-weight:500;white-space:nowrap}
+
+.draw-head{text-align:center;margin-bottom:50px}
+.draw-head .rk{font-family:var(--serif);font-size:110px;font-weight:900;line-height:1;
+  background:linear-gradient(180deg,var(--gold-hi),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.draw-body{display:flex;gap:44px;justify-content:center;align-items:flex-start}
+.pgroup{border:1px solid var(--card-line);background:var(--card);border-radius:24px;padding:36px 36px 40px;text-align:center}
+.pgroup .pn{font-size:40px;font-weight:700;margin-bottom:8px}
+.pgroup .pd{white-space:pre-line;word-break:keep-all;font-size:30px;line-height:1.5;color:var(--gold-hi);margin:6px 0 14px}
+.pgroup .pc{font-size:26px;color:var(--muted);margin-bottom:28px;letter-spacing:.1em}
+.tickets{display:flex;flex-direction:column;gap:16px}
+.ticket{position:relative;display:flex;align-items:center;gap:16px;height:82px;padding:0 24px 0 20px;border-radius:14px;
+  background:linear-gradient(90deg,rgba(217,179,108,.20),rgba(217,179,108,.07));border:1px solid var(--line)}
+.ticket::before,.ticket::after{content:"";position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:#0a1430}
+.ticket::before{left:-11px}.ticket::after{right:-11px}
+.ticket .tn{font-size:22px;color:var(--gold);width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.ticket input{flex:1;min-width:0;height:60px;border:0;background:transparent;color:var(--ink);font:700 44px var(--sans);
+  text-align:center;letter-spacing:.06em;outline:none;font-variant-numeric:tabular-nums}
+.ticket input::placeholder{color:rgba(246,241,231,.22);font-weight:400}
+.ticket input:focus{background:rgba(255,255,255,.08);border-radius:10px}
+.ticket.filled{background:linear-gradient(90deg,rgba(244,223,172,.42),rgba(217,179,108,.16));animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+.draw-1 .pgroup{width:880px;padding:56px}
+.draw-1 .ticket{height:150px}
+.draw-1 .ticket input{font-size:88px;height:120px}
+.draw-1 .pgroup .pn{font-size:56px}
+.draw-2 .pgroup{width:640px}
+.draw-3 .pgroup{width:500px;padding:30px 30px 34px}
+.draw-3 .tickets{gap:12px}
+.draw-3 .ticket{height:68px}
+.draw-3 .ticket input{font-size:36px;height:52px}
+.draw-3 .pgroup .pn{font-size:36px}
+.draw-3 .draw-head{margin-bottom:34px}
+
+/* ---------- lunch ---------- */
+.lunch{display:flex;gap:90px;align-items:center;width:1620px}
+.lunch .info{flex:1}
+.lunch .venue{font-family:var(--serif);font-size:120px;font-weight:900;line-height:1.1;margin-bottom:48px}
+.lunch .row{display:flex;align-items:baseline;gap:34px;font-size:46px;padding:22px 0;border-top:1px solid rgba(255,255,255,.1)}
+.lunch .row:last-of-type{border-bottom:1px solid rgba(255,255,255,.1)}
+.lunch .row .k{width:140px;flex:none;color:var(--gold);font-size:34px;letter-spacing:.2em}
+.lunch .row .v{font-variant-numeric:tabular-nums}
+.notice{margin-top:46px;display:flex;align-items:center;gap:24px;font-size:42px;font-weight:500;padding:30px 38px;border-radius:18px;
+  background:rgba(217,179,108,.13);border:1px solid var(--line);color:var(--gold-hi)}
+.notice .ic{flex:none;width:58px;height:58px;border-radius:50%;background:var(--gold);color:#0b1633;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:34px}
+.qrcard{flex:none;width:520px;padding:44px;border-radius:28px;background:#fff;color:#0b1733;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.qrcard a{display:block}
+.qrcard svg{display:block;width:432px;height:432px;shape-rendering:crispEdges}
+.qrcard .cap{margin-top:26px;font-size:30px;font-weight:700}
+.qrcard .cap2{margin-top:6px;font-size:22px;color:#5b6582}
+
+/* ---------- chrome (outside stage) ---------- */
+#progress{position:fixed;left:0;bottom:0;height:4px;background:var(--gold);z-index:20;transition:width .5s ease}
+#nav{position:fixed;right:22px;bottom:22px;display:flex;gap:8px;z-index:20;opacity:0;transition:opacity .3s}
+body.mousing #nav{opacity:1}
+#nav button{font:500 15px var(--sans);color:var(--ink);background:rgba(15,25,55,.85);border:1px solid rgba(255,255,255,.15);
+  border-radius:10px;padding:9px 14px;cursor:pointer}
+#nav button:hover{border-color:var(--gold);color:var(--gold-hi)}
+#editbadge{position:fixed;left:22px;top:18px;z-index:20;display:none;font:700 15px var(--sans);color:#0b1633;background:var(--gold);
+  padding:7px 14px;border-radius:999px}
+body.editing #editbadge{display:block}
+#blackout{position:fixed;inset:0;background:#000;z-index:40;display:none}
+body.black #blackout{display:block}
+
+.overlay{position:fixed;inset:0;z-index:30;background:rgba(3,7,20,.92);display:none;overflow:auto;padding:48px 16px}
+.overlay.open{display:block}
+.overlay .box{max-width:1100px;margin:0 auto}
+.overlay h3{font:700 26px var(--sans);color:var(--gold-hi);margin-bottom:22px}
+#ov-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+#ov-list button{text-align:left;font:400 17px/1.4 var(--sans);color:var(--ink);background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:14px 16px;cursor:pointer}
+#ov-list button b{display:block;color:var(--gold);font-size:14px;font-weight:500;margin-bottom:4px}
+#ov-list button.cur{border-color:var(--gold);background:rgba(217,179,108,.14)}
+#help table{border-collapse:collapse;font-size:18px;width:100%;max-width:720px}
+#help td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.1);vertical-align:top}
+#help td:first-child{color:var(--gold-hi);white-space:nowrap;width:220px}
+#help kbd{font:600 15px ui-monospace,Consolas,monospace;padding:3px 8px;border:1px solid rgba(255,255,255,.3);border-radius:6px;margin-right:4px}
+#help .btns{margin-top:26px;display:flex;gap:12px;flex-wrap:wrap}
+#help .btns button{font:500 16px var(--sans);padding:10px 18px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer}
+#help .btns button.danger{border-color:#b45a5a;color:#f0b4b4}
+.overlay .close{float:right;font:500 16px var(--sans);color:var(--ink);background:none;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px 14px;cursor:pointer}
+
+@media (prefers-reduced-motion: reduce){
+  .slide,.slide.active{transition:none}
+  .slide.active .rise{animation:none}
+  .wcard .in{transition:none}
+}
+/* schedule: 7행이 들어가도록 간격 축소 */
+#sched .srow{padding:13px 30px}
+#sched .srow.hd{padding:12px 30px}
+#sched .srow .t{font-size:36px}
+#sched .srow .c b{font-size:38px}
+#sched .srow .c span{font-size:24px;margin-top:2px}
+#sched .srow .p{font-size:30px}
+.slide.sched-slide .h-page{margin-top:40px;margin-bottom:30px;font-size:64px}
+/* ---------- demo / poster table ---------- */
+.slide.tbl{padding:96px 100px 70px;justify-content:flex-start}
+.slide.tbl .h-page{font-size:52px;margin:34px 0 6px}
+.tabtag{font-size:26px;letter-spacing:.2em;color:var(--gold);margin-bottom:16px}
+.dtable{width:1720px;border-collapse:collapse;font-size:23px;line-height:1.25}
+.dtable th{font-weight:500;font-size:19px;letter-spacing:.12em;color:var(--gold);text-align:left;padding:10px 12px;border-top:2px solid var(--gold);border-bottom:1px solid var(--line);white-space:nowrap}
+.dtable td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.12);vertical-align:middle}
+.dtable td.tm{color:var(--gold-hi);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:500}
+.dtable td.tm small{color:var(--muted);font-weight:300;font-size:17px;margin-left:5px}
+.dtable td.c{text-align:center}
+.dtable td.nm{font-weight:700;white-space:nowrap}
+.dtable td.mu{color:var(--muted);white-space:nowrap}
+.dtable td.ttl{font-weight:500;min-width:380px}
+.dtable td.tn{min-width:230px}
+.dtable.poster{font-size:26px}
+.dtable.poster td{padding:16px 12px}
+/* 우수기술상: 투표 결과 자동 채움 */
+.wcard .nm.long{font-size:34px!important;line-height:1.25}
+.wcard.feature .nm.long{font-size:52px!important}
+.wcard .nm.xlong{font-size:26px!important;line-height:1.3}
+.wcard.feature .nm.xlong{font-size:40px!important}
+.wcard.voted{height:270px!important}
+.wcard.feature.voted{height:330px!important}
+.wcard.voted .org{font-size:24px!important;margin-top:8px;line-height:1.35}
+.wcard.feature.voted .org{font-size:30px!important}
+.wcard.voted .front{padding:30px 24px 18px}
+#votebadge{position:fixed;left:22px;bottom:18px;z-index:20;font:500 14px var(--sans);color:var(--muted);opacity:0;transition:opacity .3s}
+body.mousing #votebadge{opacity:.85}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="snow" width="1920" height="1080"></canvas>
+  <div class="frame"></div>
+
+  <!-- 0. 입장 안내 -->
+  <section class="slide" data-title="입장 안내 (방명록·행운권·식사권)">
+    <div class="eyebrow rise">Welcome</div>
+    <p class="welcome-lead rise d1">입장 전 <em>방명록</em>을 작성하신 후<br><em>행운권</em>과 <em>식사권</em>을 배부 받으세요.</p>
+    <div class="steps">
+      <div class="stepcard rise d2"><div class="no">1</div><div class="nm">방명록 작성</div><div class="pl">컨벤션홀 입구</div></div>
+      <div class="arrow rise d2">&rsaquo;</div>
+      <div class="stepcard rise d3"><div class="no">2</div><div class="nm">행운권 배부</div><div class="tm">09:00 ~ 09:30</div><div class="pl">해당 시간만 가능</div></div>
+      <div class="arrow rise d3">&rsaquo;</div>
+      <div class="stepcard rise d4"><div class="no">3</div><div class="nm">식사권 배부</div><div class="tm">09:00 ~ 10:30</div></div>
+    </div>
+  </section>
+
+  <!-- 1. 표지 -->
+  <section class="slide" data-title="표지">
+    <h1 class="h-hero rise"><span class="yr">2026</span>AI로봇연구소 송년회</h1>
+    <div class="rule rise d1"></div>
+    <p class="sub rise d2">2026. 12. 16. (수)</p>
+  </section>
+
+  <!-- 2. 행사 일정 -->
+  <section class="slide sched-slide" data-title="행사 일정 안내">
+    <div class="runhead"><span><b>2026</b> AI로봇연구소 송년회</span></div>
+    <h2 class="h-page rise">행사 일정 안내</h2>
+    <div class="sched rise d1" id="sched"></div>
+  </section>
+
+  <!-- 3. 인사말씀 -->
+  <section class="slide" data-title="소장님 인사말씀">
+    <div class="eyebrow rise">Opening Remarks</div>
+    <h2 class="h-title rise d1">소장님 인사말씀</h2>
+    <div class="rule rise d2"></div>
+    <p class="sub muted rise d3">2026년 AI로봇연구소 송년회</p>
+  </section>
+
+  <!-- 4. 단체사진 -->
+  <section class="slide" data-title="단체사진 촬영">
+    <div class="photo-label rise"><span>단체사진 촬영</span></div>
+    <h2 class="h-hero rise d1"><span class="yr">2026</span>AI로봇연구소 송년회</h2>
+  </section>
+
+  <!-- 5. 데모시연 -->
+  <section class="slide tbl" data-title="데모시연 및 포스터 투어 — 데모시연">
+    <div class="runhead"><span><b>2026</b> AI로봇연구소 송년회</span></div>
+    <h2 class="h-page rise">데모시연 및 포스터 투어</h2>
+    <div class="tabtag rise d1">데모시연 · 09:50 ~ 11:20</div>
+    <table class="dtable rise d2" id="demo-table"></table>
+  </section>
+
+  <section class="slide tbl" data-title="데모시연 및 포스터 투어 — 포스터">
+    <div class="runhead"><span><b>2026</b> AI로봇연구소 송년회</span></div>
+    <h2 class="h-page rise">데모시연 및 포스터 투어</h2>
+    <div class="tabtag rise d1">포스터 · 제1·2회의실 상시</div>
+    <table class="dtable poster rise d2" id="poster-table"></table>
+  </section>
+
+  <!-- 5-1. 우수기술상 현장투표 안내 -->
+  <section class="slide" data-title="우수기술상 현장투표 안내">
+    <div class="eyebrow rise">Vote</div>
+    <h2 class="h-title rise d1">우수기술상 현장투표</h2>
+    <div class="steps">
+      <div class="stepcard rise d2"><div class="no">1</div><div class="nm">모바일로만 투표</div><div class="tm">구글 계정 로그인</div><div class="pl">원내 Wi-Fi 해제 후 접속</div></div>
+      <div class="stepcard rise d3"><div class="no">2</div><div class="nm">투표 시간 내에만</div><div class="tm">09:50 ~ 11:15</div><div class="pl">11:15 마감</div></div>
+    </div>
+  </section>
+
+  <!-- 6. 시상식 및 행운권 추첨 (컨벤션홀 대기화면) -->
+  <section class="slide" data-title="시상식 및 행운권 추첨 (11:20~12:10)">
+    <div class="place-pill rise">컨벤션홀</div>
+    <h2 class="h-title rise d1">시상식 및 행운권 추첨</h2>
+    <div class="rule rise d2"></div>
+    <p class="timebig rise d3">11:20 ~ 12:10</p>
+  </section>
+
+  <!-- 7. 시상식 표지 -->
+  <section class="slide" data-title="시상식 표지" id="awards-cover">
+    <div class="eyebrow rise">Awards</div>
+    <h2 class="h-title rise d1"><span class="gold">2026년</span> AI로봇연구소 시상식</h2>
+    <div class="rule rise d2"></div>
+    <div class="chips rise d3" id="award-chips"></div>
+  </section>
+
+  <!-- (시상 슬라이드 5장이 스크립트로 여기에 삽입됨) -->
+
+  <!-- 행운권 추첨 표지 -->
+  <section class="slide" data-title="행운권 추첨 표지" id="draw-cover">
+    <div class="eyebrow rise">Lucky Draw</div>
+    <h2 class="h-title rise d1" style="margin-bottom:60px"><span class="gold">2026년</span> AI로봇연구소 행운권 추첨</h2>
+    <div class="prize-table rise d2" id="prize-table"></div>
+  </section>
+
+  <!-- (추첨 슬라이드 3장이 스크립트로 여기에 삽입됨) -->
+
+  <!-- 오찬 장소 -->
+  <section class="slide" data-title="오찬 장소 안내" id="lunch">
+    <div class="runhead"><span><b>2026</b> AI로봇연구소 송년회</span></div>
+    <h2 class="h-page rise" style="margin-bottom:60px">오찬 장소 안내</h2>
+    <div class="lunch">
+      <div class="info">
+        <div class="venue rise d1">고메스퀘어</div>
+        <div class="row rise d2"><span class="k">시간</span><span class="v">12:30 ~ 14:00</span></div>
+        <div class="row rise d2"><span class="k">위치</span><span class="v">상월곡역 부근 · 도보 20분</span></div>
+        <div class="notice rise d3"><span class="ic">!</span>식사권을 카운터에 제시하고 입장하세요.</div>
+      </div>
+      <div class="qrcard rise d2">
+        <a href="https://map.naver.com/p/entry/place/2093984760" target="_blank" rel="noopener" aria-label="네이버 지도에서 고메스퀘어 열기"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 37 37" role="img" aria-label="고메스퀘어 네이버 지도 QR 코드"><path fill="none" stroke="#0b1733" d="M0 0.5h7m1 0h1m1 0h2m1 0h4m1 0h2m1 0h1m1 0h1m2 0h7m-33 1h1m5 0h1m2 0h1m2 0h2m1 0h3m2 0h1m3 0h1m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m2 0h3m2 0h3m1 0h1m1 0h2m1 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m2 0h2m1 0h2m3 0h4m2 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h2m1 0h1m1 0h1m1 0h4m1 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h2m6 0h2m2 0h2m4 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-22 1h3m5 0h5m-23 1h7m4 0h3m1 0h2m4 0h3m2 0h2m3 0h1m-33 1h1m1 0h2m3 0h2m2 0h2m2 0h2m2 0h5m2 0h2m1 0h2m1 0h1m-32 1h1m1 0h2m1 0h1m2 0h3m1 0h2m3 0h1m1 0h2m2 0h1m3 0h1m1 0h2m-32 1h2m3 0h1m1 0h2m1 0h1m2 0h1m2 0h1m1 0h4m1 0h1m4 0h4m-32 1h2m1 0h2m1 0h3m4 0h4m1 0h3m2 0h3m2 0h2m1 0h1m-30 1h3m3 0h1m1 0h1m1 0h1m2 0h1m1 0h3m1 0h4m1 0h1m2 0h1m1 0h2m-33 1h2m3 0h2m1 0h3m1 0h2m4 0h1m3 0h1m2 0h2m1 0h1m2 0h1m-31 1h1m2 0h2m1 0h2m1 0h3m2 0h2m3 0h2m3 0h2m1 0h3m-30 1h1m1 0h2m1 0h1m1 0h1m2 0h3m2 0h3m3 0h1m1 0h2m1 0h3m2 0h1m-32 1h1m1 0h3m1 0h2m1 0h5m3 0h3m2 0h2m1 0h2m1 0h2m1 0h1m-31 1h1m2 0h2m1 0h1m4 0h1m2 0h1m3 0h2m2 0h5m1 0h2m-32 1h1m1 0h3m3 0h1m1 0h1m5 0h4m1 0h2m1 0h1m2 0h6m-33 1h1m1 0h1m2 0h2m1 0h1m2 0h5m1 0h2m1 0h1m3 0h2m1 0h3m1 0h2m-33 1h5m2 0h1m2 0h1m1 0h3m3 0h2m1 0h3m2 0h2m1 0h2m1 0h1m-33 1h1m2 0h5m1 0h2m1 0h5m1 0h1m2 0h2m2 0h2m3 0h2m-32 1h1m1 0h4m1 0h1m1 0h1m1 0h2m2 0h1m1 0h2m2 0h5m1 0h4m1 0h1m-33 1h1m1 0h3m1 0h2m1 0h2m4 0h1m1 0h1m1 0h1m2 0h1m1 0h6m1 0h2m-25 1h2m1 0h1m3 0h2m1 0h7m3 0h1m1 0h1m1 0h1m-33 1h7m1 0h2m1 0h2m5 0h1m4 0h2m1 0h1m1 0h1m1 0h1m-31 1h1m5 0h1m1 0h2m1 0h1m1 0h1m1 0h3m1 0h6m3 0h3m-31 1h1m1 0h3m1 0h1m1 0h5m3 0h2m1 0h2m3 0h6m-30 1h1m1 0h3m1 0h1m1 0h2m2 0h1m1 0h2m3 0h1m1 0h5m2 0h1m1 0h1m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h2m2 0h1m1 0h3m1 0h1m3 0h1m1 0h2m-28 1h1m5 0h1m1 0h2m1 0h1m1 0h2m6 0h1m6 0h3m-31 1h7m2 0h1m3 0h2m4 0h1m3 0h3m1 0h1m1 0h1m1 0h1"/></svg></a>
+        <div class="cap">QR 스캔 &rarr; 네이버 지도</div>
+        <div class="cap2">고메스퀘어 위치·길찾기</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="progress"></div>
+<div id="editbadge">편집 모드 · E로 종료</div>
+<div id="nav">
+  <button data-act="prev" title="이전 (←)">&larr;</button>
+  <button data-act="next" title="다음 (→)">&rarr;</button>
+  <button data-act="overview" title="슬라이드 목록 (O)">목록</button>
+  <button data-act="export" title="행운권 당첨 번호를 CSV 파일로 저장">결과 저장</button>
+  <button data-act="edit" title="편집 모드 (E)">편집</button>
+  <button data-act="full" title="전체화면 (F)">전체화면</button>
+  <button data-act="help" title="도움말 (H)">?</button>
+</div>
+<div id="blackout"></div>
+<div id="votebadge"></div>
+
+<div class="overlay" id="overview"><div class="box">
+  <button class="close" data-close>닫기 (Esc)</button>
+  <h3>슬라이드 목록</h3>
+  <div id="ov-list"></div>
+</div></div>
+
+<div class="overlay" id="help"><div class="box">
+  <button class="close" data-close>닫기 (Esc)</button>
+  <h3>조작 방법</h3>
+  <table>
+    <tr><td><kbd>→</kbd><kbd>Space</kbd><kbd>PgDn</kbd></td><td>다음 (시상 슬라이드에서는 수상자 카드를 한 장씩 공개한 뒤 다음 장으로)</td></tr>
+    <tr><td><kbd>←</kbd><kbd>PgUp</kbd></td><td>이전 슬라이드</td></tr>
+    <tr><td><kbd>Home</kbd><kbd>End</kbd></td><td>처음 / 마지막</td></tr>
+    <tr><td><kbd>F</kbd></td><td>전체화면</td></tr>
+    <tr><td><kbd>O</kbd></td><td>슬라이드 목록(바로 이동)</td></tr>
+    <tr><td><kbd>A</kbd></td><td>현재 슬라이드 수상자 모두 공개</td></tr>
+    <tr><td>우수기술상</td><td>투표 마감(11:15) 후 결과가 자동으로 채워집니다 (인터넷 필요). 왼쪽 아래 상태 표시 확인</td></tr>
+    <tr><td><kbd>E</kbd></td><td>편집 모드 — 수상자 이름·소속 직접 입력, 일정 이미지 지우기</td></tr>
+    <tr><td><kbd>B</kbd></td><td>화면 검게 (다시 누르면 복귀)</td></tr>
+    <tr><td><kbd>S</kbd></td><td>눈 내리는 효과 켜기/끄기</td></tr>
+    <tr><td>행운권 번호칸</td><td>클릭해서 당첨 번호 입력 → <kbd>Enter</kbd> 로 다음 칸 (자동 저장)</td></tr>
+    <tr><td>일정 이미지</td><td>이미지 파일을 해당 슬라이드에 끌어다 놓거나 클릭해서 선택. 또는 <code>images/schedule.png</code>, <code>images/demo.png</code> 로 저장</td></tr>
+  </table>
+  <p style="margin-top:22px;font-size:16px;line-height:1.6;color:var(--muted)">
+    행운권 번호는 입력하는 즉시 이 PC의 브라우저에 자동 저장되어, 창을 닫았다 다시 열어도 남아 있습니다.
+    다른 PC로 옮기거나 기록으로 남기려면 오른쪽 아래 <b>결과 저장</b>을 눌러 CSV 파일(엑셀에서 열림)로 내려받으세요.
+    시크릿 창에서는 창을 닫으면 지워집니다.</p>
+  <div class="btns">
+    <button id="btn-export">당첨 번호 CSV로 저장</button>
+    <button id="btn-clear-draw" class="danger">행운권 번호 모두 지우기</button>
+    <button id="btn-clear-names" class="danger">편집한 수상자 명단 지우기</button>
+  </div>
+</div></div>
+
+<script>
+/* =====================================================================
+   내용 수정은 여기서: 수상자 명단 / 행운권 경품
+   name: 이름(또는 팀명), org: 소속(또는 팀원)
+   비워 두면 화면에 "수상자 1" 같은 자리표시가 나옵니다.
+   (화면에서 E 키로 직접 입력해도 됩니다 — 이 브라우저에 저장됨)
+   ===================================================================== */
+/* tag: 카드 위 꼬리표(최우수상 등), note: 카드 아래 한 줄(우수성과 등), ph: 이름 칸 자리표시 */
+const AWARDS = [
+  { title:'우수연구상',         unit:'명',   count:6, kind:'person', winners:[
+      /* note 안의 \n 위치에서 줄이 바뀝니다 (상장 문구 그대로, 의미 단위로 줄바꿈) */
+      { name:'김예권', org:'인공지능연구단',   note:'KIST 군중밀집관리시스템\n이태원 현장 적용 수행' },
+      { name:'김은식', org:'인공지능연구단',   note:'KIST 군중밀집관리시스템\n이태원 현장 적용 수행' },
+      { name:'박한유', org:'인공지능연구단',   note:'에이전틱 휴머노이드 OS 기반\n장기 작업 수행 기술 개발' },
+      { name:'최솔',   org:'휴머노이드연구단', note:'KAPEX 보행 학습과\n제어기 구축' },
+      { name:'이혜성', org:'휴머노이드연구단', note:'KAPEX 조작 프레임워크/모델 개발\n및 VHLA 모델 개발' },
+      { name:'김성준', org:'휴머노이드연구단', note:'인식 기반 휴머노이드 양팔 및 전신\n조작 학습 기술 개발을 통해\n자율 작업 수행 능력 확보에 기여' },
+  ] },
+  /* 우수상 3팀을 먼저 공개하고, feature:true 인 최우수상을 마지막에 가장 크게 공개 */
+  { title:'우수기술상',         unit:'개팀', count:4, kind:'team', cols:3, winners:[
+      { tag:'우수상',   name:'', org:'인공지능연구단',   ph:'현장투표 결과' },
+      { tag:'우수상',   name:'', org:'인공지능연구단',   ph:'현장투표 결과' },
+      { tag:'우수상',   name:'', org:'휴머노이드연구단', ph:'현장투표 결과' },
+      { tag:'최우수상', name:'', org:'인공지능연구단',   ph:'현장투표 결과', feature:true },
+  ] },
+  { title:'특별상(개인)',       unit:'명',   count:3, kind:'person', winners:[
+      { name:'임세혁', org:'인공지능연구단 · 책임연구원' },
+      { name:'이이수', org:'휴머노이드연구단 · 책임연구원' },
+      { name:'이삼규', org:'연구지원실 · 실장' },
+  ] },
+  { title:'특별상(단체)',       unit:'개팀', count:1, kind:'team',   winners:[
+      { name:'연구지원실', org:'대표 수상 · 이삼규 실장' },
+  ] },
+  { title:'자랑스러운 AIR인상', unit:'명',   count:1, kind:'person', winners:[
+      { name:'임화섭', org:'인공지능연구단 · 단장' },
+  ] },
+];
+/* 추첨 순서대로: 3등 → 2등 → 1등. n은 화면 배치용 등수 번호 */
+const PRIZES = [
+  { n:3, rank:'3등상', groups:[ {name:'디스앤댓 카페 5만원권', count:5}, {name:'야벳 카페 5만원권', count:5}, {name:'L3 카페 5만원권', count:5} ] },
+  { n:2, rank:'2등상', groups:[ {name:'외빈식당 10만원권', count:3}, {name:'모닝글로리 10만원권', count:3} ] },
+  { n:1, rank:'1등상', groups:[ {name:'2인 호텔식사권', count:1,
+      desc:'[웨스틴 조선 서울]\n아리아 뷔페 2인 (주중/디너/주말/공휴일)'} ] },
+];
+/* 행사 일정 — 시간·내용이 바뀌면 여기만 고치세요. sub는 줄마다 한 항목, hl:true는 강조 줄 */
+const SCHEDULE = [
+  { time:'09:00 ~ 09:30', title:'방명록 작성', sub:['행운권 배부 (해당시간만 가능)','식사권 배부 (09:00~10:30)'], place:'컨벤션홀 입구' },
+  { time:'09:30 ~ 09:40', title:'소장님 인사 및 발표', sub:[], place:'컨벤션홀' },
+  { time:'09:40 ~ 09:50', title:'단체사진 촬영', sub:[], place:'컨벤션홀' },
+  { time:'09:50 ~ 11:20', title:'데모시연 및 포스터 투어', sub:['투표 마감(11:15)'], place:'(별첨)' },
+  { time:'11:15 ~ 11:20', title:'컨벤션홀 복귀', sub:[], place:'컨벤션홀' },
+  { time:'11:20 ~ 12:10', title:'시상식 및 행운권 추첨', sub:[], place:'컨벤션홀' },
+  { time:'12:10 ~ 14:00', title:'고메스퀘어 도보 이동', sub:['12:30 식사'], place:'고메스퀘어', hl:true },
+];
+/* 데모시연 — [순번, 시간, 분, 이름, 소속, 팀원수, 연수책임자, 팀명, 시연 제목, 시연 장소] */
+const DEMOS = [
+  [1,'09:50~09:55',5,'곽동민','인공지능연구단',2,'임화섭','ERIK lite','휴머노이드 댄스','L8 로비'],
+  [2,'09:55~10:00',5,'문찬혁','휴머노이드연구단',3,'김웅배','Deployable Humanoid Wrist','Deployable Humanoid Wrist','L8 1층 테이블 위'],
+  [3,'10:05~10:10',5,'김찬우','인공지능연구단',5,'임화섭','ERI lab','VR Teleoperation','큐브1'],
+  [4,'10:14~10:19',5,'이우진','휴머노이드연구단',2,'최종석','sHRI','휴머노이드 대화 상호작용','포스터 발표 장소(제1~2회의실)'],
+  [5,'10:19~10:24',5,'이재성','휴머노이드연구단',3,'황동현','PRIME Team','착용형 글러브 기반 로봇핸드 힘 전이 조작 시연','포스터 발표 장소(제1~2회의실)'],
+  [6,'10:24~10:29',5,'최웅준','인공지능연구단 VIG',2,'박해솔','(빈칸)','MoReAL: Must Every Frame Be Reconstructed?','포스터 발표 장소(제1~2회의실)'],
+  [7,'10:29~10:34',5,'김은식','인공지능연구단',2,'최희승','ICDM','군중밀집관리기술','포스터 발표 장소(제1~2회의실)'],
+  [8,'10:40~10:45',5,'김명철','피지컬AI연구단',3,'권인소','피지컬AI연구단','한강라면 제조','로보테리아'],
+  [9,'10:45~10:50',5,'박한유','인공지능연구단',5,'임세혁','냉장고로갑니다','냉장고에서 오이가져와서 껍질제거','로보테리아'],
+  [10,'10:55~11:00',5,'이수완','휴머노이드연구단',7,'김강건','인간 시대의 끝이 도래했다','휴머노이드 전신 제어 기반 장기작업 수행','리빙랩'],
+  [11,'11:00~11:05',5,'김성재','휴머노이드연구단',4,'양성욱/허시환','CUCUMBER','오이의 향연','리빙랩'],
+  [12,'11:09~11:14',5,'최솔','휴머노이드연구단',4,'이이수','이제 잘 걸어요?','네 잘 걸어요','게이트랩'],
+];
+/* 포스터 — [순번, 이름, 소속, 팀원수, 연수책임자, 팀명, 포스터 제목, 장소] */
+const POSTERS = [
+  [13,'노상준','휴머노이드연구단',1,'황동현','Dinnno','Hand to the Future','제1·2회의실'],
+  [14,'정지연','휴머노이드연구단',6,'장근우','Pier Lab','AgilDP','제1·2회의실'],
+  [15,'김유진','인공지능연구단',1,'임화섭','KnackMimic','KnackMimic','제1·2회의실'],
+  [16,'이상민','휴머노이드연구단',1,'박정민','-','A Task-Wise Analysis of Synchronous and Asynchronous LLM-Based Task Planning in Large-Scale Environments','제1·2회의실'],
+  [17,'한상엽','휴머노이드연구단',1,'박정민','-','Zoom&Dive: Selecting Partially and Fully Occluded Targets with Gaze and Hand Gestures in Virtual Reality','제1·2회의실'],
+  [18,'조원영','휴머노이드연구단',1,'김준식','-','Camera Pose Estimation using Intermediate VGGT Features','제1·2회의실'],
+  [19,'장남선','휴머노이드연구단',2,'황동현','PRIME Lab. Bionics Team','Epineurial lysis as a biological interface modification strategy for extraneural interfaces','제1·2회의실'],
+];
+const REVEAL_WINNERS = true;   // false로 바꾸면 수상자 카드가 처음부터 모두 보입니다.
+/* ===================================================================== */
+
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem('air2026.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('air2026.'+k, JSON.stringify(v)); return true; }catch(e){ return false; } },
+  del(k){ try{ localStorage.removeItem('air2026.'+k); }catch(e){} }
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const stage = document.getElementById('stage');
+
+/* ---------- build schedule ---------- */
+document.getElementById('sched').innerHTML =
+  `<div class="srow hd"><span>시각</span><span>내용</span><span style="text-align:center">장소</span></div>` +
+  SCHEDULE.map(r => `<div class="srow${r.hl ? ' hl' : ''}"><div class="t">${esc(r.time)}</div>
+    <div class="c"><b>${esc(r.title)}</b>${(r.sub||[]).map(s => `<span>${esc(s)}</span>`).join('')}</div>
+    <div class="p">${esc(r.place)}</div></div>`).join('');
+
+/* ---------- build demo / poster tables ---------- */
+document.getElementById('demo-table').innerHTML =
+  '<thead><tr><th>순번</th><th>시간</th><th>이름</th><th>소속</th><th>팀원수</th><th>연수책임자</th><th>팀명</th><th>시연 제목</th><th>시연 장소</th></tr></thead><tbody>' +
+  DEMOS.map(d => `<tr><td class="c">${d[0]}</td><td class="tm">${esc(d[1])}<small>(${d[2]}분)</small></td><td class="nm">${esc(d[3])}</td>
+    <td class="mu">${esc(d[4])}</td><td class="c">${d[5]}</td><td class="mu">${esc(d[6])}</td><td class="tn">${esc(d[7])}</td><td class="ttl">${esc(d[8])}</td><td class="mu">${esc(d[9])}</td></tr>`).join('') + '</tbody>';
+document.getElementById('poster-table').innerHTML =
+  '<thead><tr><th>순번</th><th>이름</th><th>소속</th><th>팀원수</th><th>연수책임자</th><th>팀명</th><th>포스터 제목</th><th>장소</th></tr></thead><tbody>' +
+  POSTERS.map(d => `<tr><td class="c">${d[0]}</td><td class="nm">${esc(d[1])}</td><td class="mu">${esc(d[2])}</td><td class="c">${d[3]}</td>
+    <td class="mu">${esc(d[4])}</td><td>${esc(d[5])}</td><td class="ttl">${esc(d[6])}</td><td class="mu">${esc(d[7])}</td></tr>`).join('') + '</tbody>';
+
+/* ---------- build award slides ---------- */
+const savedNames = LS.get('names', {});
+document.getElementById('award-chips').innerHTML =
+  AWARDS.map(a => `<span class="chip">${esc(a.title)}<b>${a.count}${esc(a.unit)}</b></span>`).join('');
+let anchor = document.getElementById('awards-cover');
+AWARDS.forEach((a, ai) => {
+  const cols = a.cols || (a.count >= 6 ? 3 : a.count === 4 ? 4 : a.count === 1 ? 1 : a.count);
+  let seq = 0;
+  const cards = [];
+  for (let i = 0; i < a.count; i++){
+    const w = a.winners[i] || {};
+    const key = ai + '-' + i;
+    const s = savedNames[key] || {};
+    const nm = s.name ?? w.name ?? '';
+    const org = s.org ?? w.org ?? '';
+    const phN = w.ph || (a.kind === 'team' ? (a.count > 1 ? `팀명 ${i+1}` : '팀명') : (a.count > 1 ? `수상자 ${i+1}` : '수상자'));
+    const phO = a.kind === 'team' ? '소속 · 참여자' : '소속';
+    if (!w.feature) seq++;
+    cards.push(`<div class="wcard${REVEAL_WINNERS ? ' step' : ''}${w.feature ? ' feature' : ''}" data-key="${key}">
+      <div class="in">
+        <div class="face back"><span>?</span></div>
+        <div class="face front">
+          ${a.count > 1 && !w.feature ? `<span class="idx">${String(seq).padStart(2,'0')}</span>` : ''}
+          ${w.tag ? `<span class="tag${w.tag === '최우수상' ? ' top' : ''}">${esc(w.tag)}</span>` : ''}
+          <div class="nm" data-f="name" data-ph="${esc(phN)}">${esc(nm)}</div>
+          <div class="org" data-f="org" data-ph="${esc(phO)}">${esc(org)}</div>
+          ${w.note ? `<div class="note">${esc(w.note)}</div>` : ''}
+        </div>
+      </div></div>`);
+  }
+  const sec = document.createElement('section');
+  sec.className = 'slide' + (a.winners.some(w => w.note || w.feature) ? ' compact' : '');
+  sec.dataset.title = '시상 · ' + a.title;
+  sec.innerHTML = `
+    <div class="runhead"><span><b>2026</b> AI로봇연구소 시상식</span></div>
+    <div class="award-head rise"><div class="eyebrow">2026년 AI로봇연구소 시상식</div>
+      <h2>${esc(a.title)}</h2></div>
+    <div class="grid c${cols}">${cards.join('')}</div>`;
+  anchor.after(sec); anchor = sec;
+});
+
+/* ---------- build lucky-draw slides ---------- */
+document.getElementById('prize-table').innerHTML = PRIZES.map(p => `
+  <div class="prize-col"><div class="rk">${esc(p.rank)}</div><ul>
+  ${p.groups.map(g => `<li><span>${esc(g.name)}</span><b>${g.count}명</b></li>`).join('')}
+  </ul></div>`).join('');
+const savedDraw = LS.get('draw', {});
+anchor = document.getElementById('draw-cover');
+PRIZES.forEach((p, pi) => {
+  const total = p.groups.reduce((s, g) => s + g.count, 0);
+  const sec = document.createElement('section');
+  sec.className = 'slide draw-' + p.n;
+  sec.dataset.title = '행운권 추첨 · ' + p.rank;
+  sec.innerHTML = `
+    <div class="runhead"><span><b>2026</b> AI로봇연구소 행운권 추첨</span></div>
+    <div class="draw-head rise"><div class="eyebrow">2026년 AI로봇연구소 행운권 추첨</div><div class="rk">${esc(p.rank)}</div></div>
+    <div class="draw-body rise d1">${p.groups.map((g, gi) => `
+      <div class="pgroup"><div class="pn">${esc(g.name)}</div>${g.desc ? `<div class="pd">${esc(g.desc)}</div>` : ''}<div class="pc">${g.count}명</div>
+        <div class="tickets">${Array.from({length:g.count}, (_, i) => {
+          const k = `${pi}-${gi}-${i}`; const v = savedDraw[k] || '';
+          return `<label class="ticket${v ? ' filled' : ''}"><span class="tn">${g.count > 1 ? i+1 : ''}</span>
+            <input data-k="${k}" value="${esc(v)}" placeholder="번호 입력" autocomplete="off" inputmode="numeric"></label>`;
+        }).join('')}</div></div>`).join('')}
+    </div>`;
+  anchor.after(sec); anchor = sec;
+});
+
+/* ---------- slides & navigation ---------- */
+const slides = [...stage.querySelectorAll('.slide')];
+const N = slides.length;
+slides.forEach((s, i) => {
+  if (s.querySelector('.runhead') || i > 1){
+    const p = document.createElement('div'); p.className = 'pageno';
+    p.textContent = String(i+1).padStart(2,'0') + ' / ' + String(N).padStart(2,'0');
+    s.appendChild(p);
+  }
+});
+let cur = 0;
+function fit(){
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+function go(i, dir){
+  i = Math.max(0, Math.min(N-1, i));
+  const target = slides[i];
+  const steps = target.querySelectorAll('.step');
+  steps.forEach(st => st.classList.toggle('shown', dir < 0 || document.body.classList.contains('editing')));
+  if (i !== cur || dir === 0){
+    slides[cur].classList.remove('active');
+    // restart entrance animations
+    target.classList.remove('active'); void target.offsetWidth; target.classList.add('active');
+  }
+  cur = i;
+  document.getElementById('progress').style.width = ((cur+1)/N*100) + '%';
+  try{ history.replaceState(null, '', '#' + (cur+1)); }catch(e){}
+  renderOverview();
+}
+function next(){
+  if (!document.body.classList.contains('editing')){
+    const hidden = slides[cur].querySelector('.step:not(.shown)');
+    if (hidden){ hidden.classList.add('shown'); return; }
+  }
+  if (cur < N-1) go(cur+1, 1);
+}
+function prev(){ if (cur > 0) go(cur-1, -1); }
+function revealAll(){ slides[cur].querySelectorAll('.step').forEach(s => s.classList.add('shown')); }
+
+/* ---------- overview ---------- */
+const ov = document.getElementById('overview'), help = document.getElementById('help');
+function renderOverview(){
+  document.getElementById('ov-list').innerHTML = slides.map((s, i) =>
+    `<button data-go="${i}" class="${i===cur?'cur':''}"><b>${String(i+1).padStart(2,'0')}</b>${esc(s.dataset.title||'')}</button>`).join('');
+}
+document.getElementById('ov-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  go(+b.dataset.go, 1); ov.classList.remove('open');
+});
+function toggle(el){ const o = !el.classList.contains('open'); ov.classList.remove('open'); help.classList.remove('open'); if (o) el.classList.add('open'); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('.overlay').classList.remove('open'));
+
+/* ---------- edit mode (award names) ---------- */
+function setEditing(on){
+  document.body.classList.toggle('editing', on);
+  stage.querySelectorAll('.wcard [data-f]').forEach(el => {
+    if (on){ el.setAttribute('contenteditable', 'plaintext-only'); if (el.contentEditable !== 'plaintext-only') el.setAttribute('contenteditable','true'); }
+    else el.removeAttribute('contenteditable');
+    paintPh(el);
+  });
+  if (on) revealAll();
+}
+function paintPh(el){
+  const empty = !el.textContent.trim();
+  if (document.body.classList.contains('editing')){
+    el.classList.toggle('ph-txt', false);
+    if (el.dataset.showingPh === '1'){ el.textContent = ''; el.dataset.showingPh = ''; }
+    el.setAttribute('data-placeholder', el.dataset.ph);
+  } else if (empty || el.dataset.showingPh === '1'){
+    el.textContent = el.dataset.ph; el.dataset.showingPh = '1'; el.classList.add('ph-txt');
+  }
+}
+stage.querySelectorAll('.wcard [data-f]').forEach(el => {
+  if (!el.textContent.trim()) paintPh(el);
+  el.addEventListener('blur', () => {
+    const card = el.closest('.wcard'); const k = card.dataset.key;
+    const names = LS.get('names', {});
+    names[k] = names[k] || {};
+    names[k][el.dataset.f] = el.textContent.trim();
+    LS.set('names', names);
+  });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); el.blur(); } });
+});
+stage.addEventListener('click', e => {
+  const c = e.target.closest('.wcard.step:not(.shown)');
+  if (c && !document.body.classList.contains('editing')) c.classList.add('shown');
+});
+
+/* ---------- lucky-draw inputs ---------- */
+stage.querySelectorAll('.ticket input').forEach(inp => {
+  inp.addEventListener('input', () => {
+    const d = LS.get('draw', {}); const v = inp.value.trim();
+    if (v) d[inp.dataset.k] = v; else delete d[inp.dataset.k];
+    LS.set('draw', d);
+  });
+  inp.addEventListener('change', () => {
+    const t = inp.closest('.ticket');
+    t.classList.remove('filled'); void t.offsetWidth;
+    t.classList.toggle('filled', !!inp.value.trim());
+  });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter'){
+      e.preventDefault();
+      const all = [...slides[cur].querySelectorAll('.ticket input')];
+      const n = all[all.indexOf(inp) + 1];
+      inp.dispatchEvent(new Event('change'));
+      if (n) n.focus(); else inp.blur();
+    } else if (e.key === 'Escape') inp.blur();
+  });
+});
+/* 당첨 번호를 CSV(엑셀에서 열림)로 내려받기 */
+function exportDraw(){
+  const d = LS.get('draw', {});
+  stage.querySelectorAll('.ticket input').forEach(i => { if (i.value.trim()) d[i.dataset.k] = i.value.trim(); });
+  const rows = [['등수','경품','순번','당첨 번호']];
+  PRIZES.forEach((p, pi) => p.groups.forEach((g, gi) => {
+    for (let i = 0; i < g.count; i++) rows.push([p.rank, g.name, i+1, d[`${pi}-${gi}-${i}`] || '']);
+  }));
+  const csv = '﻿' + rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const now = new Date(), pad = n => String(n).padStart(2,'0');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.download = `행운권_당첨번호_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+document.getElementById('btn-export').onclick = exportDraw;
+document.getElementById('btn-clear-draw').onclick = () => {
+  if (!confirm('입력한 행운권 당첨 번호를 모두 지울까요?')) return;
+  LS.del('draw');
+  stage.querySelectorAll('.ticket input').forEach(i => { i.value = ''; i.closest('.ticket').classList.remove('filled'); });
+};
+document.getElementById('btn-clear-names').onclick = () => {
+  if (!confirm('화면에서 편집한 수상자 명단을 지울까요? (HTML 안에 적어 둔 명단은 유지됩니다)')) return;
+  LS.del('names'); location.reload();
+};
+
+/* ---------- image slots ---------- */
+stage.querySelectorAll('.imgslot').forEach(slot => {
+  const key = 'img.' + slot.dataset.key;
+  slot.innerHTML = `<img alt=""><div class="ph"><strong>${esc(slot.dataset.hint)}</strong>
+    이미지 파일을 여기로 끌어다 놓거나 클릭해서 선택하세요.
+    <small>또는 이 HTML 옆 <code>${esc(slot.dataset.file)}</code> 로 저장하면 자동으로 표시됩니다.</small></div>
+    <button class="clear">이미지 지우기</button><input type="file" accept="image/*" hidden>`;
+  const img = slot.querySelector('img'), file = slot.querySelector('input');
+  const show = src => { img.src = src; };
+  img.onload = () => slot.classList.add('has-img');
+  let triedStored = false;
+  img.onerror = () => {
+    slot.classList.remove('has-img');
+    if (!triedStored){ triedStored = true; const st = LS.get(key, null); if (st) show(st); }
+  };
+  show(slot.dataset.src);
+  const take = f => {
+    if (!f || !f.type.startsWith('image/')) return;
+    const r = new FileReader();
+    r.onload = () => { show(r.result); if (!LS.set(key, r.result)) console.warn('이미지가 커서 브라우저에 저장하지 못했습니다. images 폴더에 파일로 넣어 주세요.'); };
+    r.readAsDataURL(f);
+  };
+  slot.querySelector('.ph').onclick = () => file.click();
+  file.onchange = () => take(file.files[0]);
+  slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('drag'); });
+  slot.addEventListener('dragleave', () => slot.classList.remove('drag'));
+  slot.addEventListener('drop', e => { e.preventDefault(); slot.classList.remove('drag'); take(e.dataTransfer.files[0]); });
+  slot.querySelector('.clear').onclick = () => { LS.del(key); slot.classList.remove('has-img'); img.removeAttribute('src'); };
+});
+
+
+/* ---------- 우수기술상: 현장투표 최종 결과 자동 채움 ----------
+   투표가 마감(11:15)된 뒤에만 결과를 넣습니다. 마감 전에는 '현장투표 결과' 자리표시 그대로.
+   화면에서 E 키로 직접 고친 카드는 덮어쓰지 않습니다.
+   인터넷(구글)에 연결되지 않으면 아무것도 바뀌지 않으니, E 키로 직접 입력하세요. */
+const VOTE_API = 'https://script.google.com/macros/s/AKfycbyEhnLRwlESyO34YUKGmjZVqZVbjBzAjtzmNkcL0K5BzQZ06KwPK4bTwkMp-3CZervfBg/exec';
+const VOTE_AWARD = AWARDS.findIndex(a => a.title === '우수기술상');
+let voteDone = false, voteTimer = null;
+function voteBadge(t){ const b = document.getElementById('votebadge'); if (b) b.textContent = t; }
+function fitName(el){
+  const n = el.textContent.length;
+  el.classList.toggle('long', n > 14 && n <= 30);
+  el.classList.toggle('xlong', n > 30);
+}
+function fillVote(st){
+  const wins = st.posters.filter(p => p.award).sort((a, b) => (a.rank - b.rank) || (b.score - a.score) || (a.no - b.no));
+  if (!wins.length) return false;
+  const A = AWARDS[VOTE_AWARD];
+  const saved = LS.get('names', {});
+  const top = A.winners.findIndex(w => w.feature);
+  const others = A.winners.map((w, i) => i).filter(i => i !== top);
+  const order = [top].concat(others);           // 1위 → 최우수(feature) 카드, 2~4위 → 우수 카드 순서대로
+  wins.slice(0, A.count).forEach((p, k) => {
+    const i = order[k]; if (i == null || i < 0) return;
+    const key = VOTE_AWARD + '-' + i;
+    if (saved[key] && (saved[key].name || saved[key].org)) return;   // 직접 입력한 카드는 유지
+    const card = stage.querySelector(`.wcard[data-key="${key}"]`); if (!card) return;
+    const nm = card.querySelector('[data-f="name"]'), og = card.querySelector('[data-f="org"]');
+    nm.textContent = `${p.no}. ${p.title}`; og.textContent = String(p.who).replace(' / ', '\n'); og.style.whiteSpace = 'pre-line';
+    [nm, og].forEach(el => { el.dataset.showingPh = ''; el.classList.remove('ph-txt'); });
+    fitName(nm); card.classList.add('voted');
+  });
+  return true;
+}
+async function loadVote(){
+  if (voteDone || VOTE_AWARD < 0) return;
+  try{
+    const r = await fetch(VOTE_API, { method:'POST', body:'{}' });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || '응답 오류');
+    const st = j.stats;
+    if (st.notStarted) return voteBadge('투표 결과: 투표 시작 전');
+    if (st.accepting) return voteBadge(`투표 결과: 진행 중 (${st.voters}명 참여) · 마감 후 자동 표시`);
+    if (fillVote(st)){
+      voteDone = true; clearInterval(voteTimer);
+      voteBadge(`투표 결과 반영됨 · ${st.updatedAt} 기준 · ${st.voters}명 참여` + (st.awardWarn ? ' · ⚠ ' + st.awardWarn : ''));
+    } else voteBadge('투표 결과: 득표 없음');
+  }catch(e){
+    voteBadge('투표 결과를 불러오지 못함 (인터넷 연결 확인 · E 키로 직접 입력 가능)');
+  }
+}
+loadVote();
+voteTimer = setInterval(loadVote, 30000);
+
+/* ---------- snow ---------- */
+const cv = document.getElementById('snow'), cx = cv.getContext('2d');
+let snowOn = LS.get('snow', true) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const flakes = Array.from({length:90}, () => ({x:Math.random()*1920, y:Math.random()*1080, r:Math.random()*2.6+.8,
+  v:Math.random()*.6+.25, w:Math.random()*Math.PI*2, a:Math.random()*.45+.15}));
+function snow(){
+  cx.clearRect(0, 0, 1920, 1080);
+  if (snowOn){
+    for (const f of flakes){
+      f.y += f.v; f.w += .01; f.x += Math.sin(f.w) * .35;
+      if (f.y > 1090){ f.y = -10; f.x = Math.random()*1920; }
+      cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, Math.PI*2);
+      cx.fillStyle = `rgba(255,248,230,${f.a})`; cx.fill();
+    }
+  }
+  requestAnimationFrame(snow);
+}
+snow();
+
+/* ---------- input handling ---------- */
+function isTyping(t){ return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable); }
+function fullscreen(){
+  try{ if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }catch(e){}
+}
+document.addEventListener('keydown', e => {
+  if (isTyping(e.target)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if (document.body.classList.contains('black') && k !== 'F5'){ document.body.classList.remove('black'); e.preventDefault(); return; }
+  if (k === 'Escape'){ ov.classList.remove('open'); help.classList.remove('open'); return; }
+  if (['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k)){ e.preventDefault(); next(); }
+  else if (['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){ e.preventDefault(); prev(); }
+  else if (k === 'Home') go(0, 1);
+  else if (k === 'End') go(N-1, -1);
+  else if (k === 'f' || k === 'F') fullscreen();
+  else if (k === 'o' || k === 'O' || k === 'g' || k === 'G') toggle(ov);
+  else if (k === 'h' || k === 'H' || k === '?') toggle(help);
+  else if (k === 'e' || k === 'E') setEditing(!document.body.classList.contains('editing'));
+  else if (k === 'a' || k === 'A') revealAll();
+  else if (k === 'b' || k === 'B' || k === '.') document.body.classList.add('black');
+  else if (k === 's' || k === 'S'){ snowOn = !snowOn; LS.set('snow', snowOn); }
+});
+document.getElementById('nav').addEventListener('click', e => {
+  const a = e.target.closest('[data-act]')?.dataset.act;
+  if (a === 'prev') prev(); else if (a === 'next') next();
+  else if (a === 'overview') toggle(ov); else if (a === 'help') toggle(help);
+  else if (a === 'edit') setEditing(!document.body.classList.contains('editing'));
+  else if (a === 'full') fullscreen();
+  else if (a === 'export') exportDraw();
+  e.target.blur();
+});
+let mt; document.addEventListener('mousemove', () => {
+  document.body.classList.add('mousing'); clearTimeout(mt);
+  mt = setTimeout(() => document.body.classList.remove('mousing'), 2200);
+});
+addEventListener('resize', fit);
+fit();
+const start = parseInt(location.hash.slice(1), 10);
+go(isNaN(start) ? 0 : start - 1, 0);
+</script>
+</body>
+</html>
