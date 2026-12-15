@@ -471,9 +471,10 @@ body.mousing #votebadge{opacity:.85}
    비워 두면 화면에 "수상자 1" 같은 자리표시가 나옵니다.
    (화면에서 E 키로 직접 입력해도 됩니다 — 이 브라우저에 저장됨)
    ===================================================================== */
-/* tag: 카드 위 꼬리표(최우수상 등), note: 카드 아래 한 줄(우수성과 등), ph: 이름 칸 자리표시 */
+/* tag: 카드 위 꼬리표(최우수상 등), note: 카드 아래 한 줄(우수성과 등), ph: 이름 칸 자리표시
+   group:true → 그 슬라이드 수상자 카드를 키 한 번에 모두 공개 */
 const AWARDS = [
-  { title:'우수연구상',         unit:'명',   count:6, kind:'person', winners:[
+  { title:'우수연구상',         unit:'명',   count:6, kind:'person', group:true, winners:[
       /* note 안의 \n 위치에서 줄이 바뀝니다 (상장 문구 그대로, 의미 단위로 줄바꿈) */
       { name:'김예권', org:'인공지능연구단',   note:'KIST 군중밀집관리시스템\n이태원 현장 적용 수행' },
       { name:'김은식', org:'인공지능연구단',   note:'KIST 군중밀집관리시스템\n이태원 현장 적용 수행' },
@@ -489,7 +490,7 @@ const AWARDS = [
       { tag:'우수상',   name:'', org:'휴머노이드연구단', ph:'현장투표 결과' },
       { tag:'최우수상', name:'', org:'인공지능연구단',   ph:'현장투표 결과', feature:true },
   ] },
-  { title:'특별상(개인)',       unit:'명',   count:3, kind:'person', winners:[
+  { title:'특별상(개인)',       unit:'명',   count:3, kind:'person', group:true, winners:[
       { name:'임세혁', org:'인공지능연구단 · 책임연구원' },
       { name:'이이수', org:'휴머노이드연구단 · 책임연구원' },
       { name:'이삼규', org:'연구지원실 · 실장' },
@@ -604,6 +605,7 @@ AWARDS.forEach((a, ai) => {
   const sec = document.createElement('section');
   sec.className = 'slide' + (a.winners.some(w => w.note || w.feature) ? ' compact' : '');
   sec.dataset.title = '시상 · ' + a.title;
+  if (a.group) sec.dataset.group = '1';   // group:true → 키 한 번에 카드 전부 공개
   sec.innerHTML = `
     <div class="runhead"><span><b>2026</b> AI로봇연구소 시상식</span></div>
     <div class="award-head rise"><div class="eyebrow">2026년 AI로봇연구소 시상식</div>
@@ -671,7 +673,7 @@ function go(i, dir){
 function next(){
   if (!document.body.classList.contains('editing')){
     const hidden = slides[cur].querySelector('.step:not(.shown)');
-    if (hidden){ hidden.classList.add('shown'); return; }
+    if (hidden){ if (slides[cur].dataset.group) revealAll(); else hidden.classList.add('shown'); return; }
   }
   if (cur < N-1) go(cur+1, 1);
 }
@@ -724,7 +726,7 @@ stage.querySelectorAll('.wcard [data-f]').forEach(el => {
 });
 stage.addEventListener('click', e => {
   const c = e.target.closest('.wcard.step:not(.shown)');
-  if (c && !document.body.classList.contains('editing')) c.classList.add('shown');
+  if (c && !document.body.classList.contains('editing')){ if (c.closest('.slide').dataset.group) revealAll(); else c.classList.add('shown'); }
 });
 
 /* ---------- lucky-draw inputs ---------- */
